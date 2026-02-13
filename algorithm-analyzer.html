@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AlgoSense AI — Algorithm Analyzer & Bug Fixer</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    /* ═══════════════════════════════════════════
+       DESIGN SYSTEM — CSS VARIABLES
+    ════════════════════════════════════════════ */
+    :root {
+      --bg-primary:   #090c14;
+      --bg-surface:   #0e1320;
+      --bg-card:      #131926;
+      --bg-input:     #1a2033;
+      --accent-cyan:  #00e5ff;
+      --accent-green: #00ff87;
+      --accent-amber: #ffb300;
+      --accent-red:   #ff4560;
+      --accent-purple:#c77dff;
+      --text-primary: #e8eaf0;
+      --text-muted:   #6b7896;
+      --text-dim:     #3d4a6b;
+      --border:       rgba(0,229,255,0.08);
+      --border-glow:  rgba(0,229,255,0.3);
+      --font-mono:    'JetBrains Mono', monospace;
+      --font-display: 'Syne', sans-serif;
+    }
+
+    /* ═══════════════════════════════════════════
+       RESET & BASE
+    ════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-mono);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* ═══════════════════════════════════════════
+       BACKGROUND — GRID + GLOW
+    ════════════════════════════════════════════ */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px; left: 50%;
+      transform: translateX(-50%);
+      width: 700px; height: 400px;
+      background: radial-gradient(ellipse, rgba(0,229,255,0.06) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ═══════════════════════════════════════════
+       LAYOUT
+    ════════════════════════════════════════════ */
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px 60px;
+    }
+
+    /* ═══════════════════════════════════════════
+       HEADER
+    ════════════════════════════════════════════ */
+    header {
+      padding: 40px 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 40px;
+      animation: fadeDown 0.6s ease both;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo-icon {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 0 20px rgba(0,229,255,0.3);
+    }
+    .logo-text {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .logo-text span { color: var(--accent-cyan); }
+    .logo-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+    .header-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0,229,255,0.05);
+      border: 1px solid var(--border-glow);
+      border-radius: 100px;
+      padding: 6px 16px;
+      font-size: 11px;
+      color: var(--accent-cyan);
+      letter-spacing: 1px;
+    }
+    .pulse {
+      width: 6px; height: 6px;
+      background: var(--accent-green);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    /* ═══════════════════════════════════════════
+       MAIN GRID
+    ════════════════════════════════════════════ */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      animation: fadeUp 0.7s 0.2s ease both;
+    }
+    @media (max-width: 768px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ═══════════════════════════════════════════
+       CARDS / PANELS
+    ════════════════════════════════════════════ */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: border-color 0.3s;
+    }
+    .panel:hover { border-color: rgba(0,229,255,0.15); }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0,0,0,0.2);
+    }
+    .panel-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+    }
+    .dot-cyan  { background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); }
+    .dot-green { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+    .dot-amber { background: var(--accent-amber); box-shadow: 0 0 8px var(--accent-amber); }
+    .dot-red   { background: var(--accent-red); box-shadow: 0 0 8px var(--accent-red); }
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: 0.5px;
+    }
+    .panel-tag {
+      margin-left: auto;
+      font-size: 10px;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    /* ═══════════════════════════════════════════
+       TEXTAREA / EDITOR
+    ════════════════════════════════════════════ */
+    .editor-area {
+      position: relative;
+    }
+    .line-numbers {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 42px;
+      background: rgba(0,0,0,0.3);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 0;
+      pointer-events: none;
+    }
+    .line-num {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-align: center;
+      line-height: 21px;
+      height: 21px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 260px;
+      padding: 16px 16px 16px 54px;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: vertical;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-primary);
+      line-height: 21px;
+      tab-size: 2;
+    }
+    textarea::placeholder { color: var(--text-dim); }
+
+    /* ═══════════════════════════════════════════
+       CONTROLS
+    ════════════════════════════════════════════ */
+    .controls {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0,0,0,0.15);
+      flex-wrap: wrap;
+    }
+    .lang-select {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      outline: none;
+      cursor: pointer;
+    }
+    .lang-select:focus { border-color: var(--accent-cyan); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+      letter-spacing: 0.5px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+      color: #000;
+      font-weight: 700;
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 20px rgba(0,229,255,0.35);
+    }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-ghost {
+      background: var(--bg-input);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { color: var(--text-primary); border-color: rgba(0,229,255,0.2); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+    /* ═══════════════════════════════════════════
+       FULL-WIDTH OUTPUT PANEL
+    ════════════════════════════════════════════ */
+    .full-panel {
+      grid-column: 1 / -1;
+    }
+
+    /* ═══════════════════════════════════════════
+       METRICS BAR
+    ════════════════════════════════════════════ */
+    .metrics-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border-top: 1px solid var(--border);
+    }
+    .metric-cell {
+      background: var(--bg-card);
+      padding: 14px 18px;
+      text-align: center;
+    }
+    .metric-value {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .metric-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .val-cyan   { color: var(--accent-cyan); }
+    .val-green  { color: var(--accent-green); }
+    .val-amber  { color: var(--accent-amber); }
+    .val-red    { color: var(--accent-red); }
+
+    /* ═══════════════════════════════════════════
+       RESULT / ISSUE LIST
+    ════════════════════════════════════════════ */
+    .result-area {
+      padding: 16px 20px;
+      min-height: 200px;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+    .result-area::-webkit-scrollbar { width: 4px; }
+    .result-area::-webkit-scrollbar-track { background: transparent; }
+    .result-area::-webkit-scrollbar-thumb { background: var(--border-glow); border-radius: 4px; }
+
+    .placeholder-msg {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 160px;
+      gap: 12px;
+      color: var(--text-dim);
+    }
+    .placeholder-icon { font-size: 32px; opacity: 0.4; }
+    .placeholder-text { font-size: 12px; letter-spacing: 1px; }
+
+    .issue-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      border: 1px solid transparent;
+      animation: slideIn 0.4s ease both;
+      transition: border-color 0.2s;
+    }
+    .issue-item:hover { border-color: rgba(255,255,255,0.05); }
+    .issue-bug    { background: rgba(255,69,96,0.07);  border-left: 3px solid var(--accent-red); }
+    .issue-warn   { background: rgba(255,179,0,0.07);  border-left: 3px solid var(--accent-amber); }
+    .issue-opt    { background: rgba(0,255,135,0.06);  border-left: 3px solid var(--accent-green); }
+    .issue-info   { background: rgba(0,229,255,0.05);  border-left: 3px solid var(--accent-cyan); }
+
+    .issue-badge {
+      min-width: 36px; height: 22px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .badge-bug   { background: rgba(255,69,96,0.2);   color: var(--accent-red); }
+    .badge-warn  { background: rgba(255,179,0,0.2);   color: var(--accent-amber); }
+    .badge-opt   { background: rgba(0,255,135,0.2);   color: var(--accent-green); }
+    .badge-info  { background: rgba(0,229,255,0.12);  color: var(--accent-cyan); }
+
+    .issue-content { flex: 1; min-width: 0; }
+    .issue-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+      word-break: break-word;
+    }
+    .issue-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      word-break: break-word;
+      line-height: 1.5;
+    }
+    .issue-line {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    /* ═══════════════════════════════════════════
+       FIXED CODE OUTPUT
+    ════════════════════════════════════════════ */
+    .code-output {
+      position: relative;
+      padding: 16px 20px;
+      min-height: 180px;
+      max-height: 420px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      line-height: 1.7;
+    }
+    .code-output::-webkit-scrollbar { width: 4px; }
+    .code-output::-webkit-scrollbar-thumb { background: var(--border-glow); border-radius: 4px; }
+    pre { white-space: pre-wrap; word-break: break-word; }
+    .copy-btn {
+      position: absolute;
+      top: 12px; right: 12px;
+      font-size: 11px;
+      padding: 4px 12px;
+    }
+
+    /* Syntax colors */
+    .kw  { color: #c77dff; }
+    .fn  { color: #00e5ff; }
+    .str { color: #00ff87; }
+    .num { color: #ffb300; }
+    .cmt { color: #3d5070; font-style: italic; }
+    .op  { color: #ff6b6b; }
+    .fix { background: rgba(0,255,135,0.08); border-radius: 3px; }
+
+    /* ═══════════════════════════════════════════
+       LOADING SPINNER
+    ════════════════════════════════════════════ */
+    .loader {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 160px;
+    }
+    .loader.active { display: flex; }
+    .loader-ring {
+      width: 48px; height: 48px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent-cyan);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    .loader-text {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      animation: blink 1.5s infinite;
+    }
+
+    /* ═══════════════════════════════════════════
+       COMPLEXITY GAUGE
+    ════════════════════════════════════════════ */
+    .gauge-wrap {
+      padding: 20px;
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .gauge-ring {
+      position: relative;
+      width: 90px; height: 90px;
+      flex-shrink: 0;
+    }
+    .gauge-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .gauge-track { fill: none; stroke: var(--bg-input); stroke-width: 6; }
+    .gauge-fill  { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+    .gauge-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .gauge-score {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .gauge-sub {
+      font-size: 8px;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+      margin-top: 2px;
+    }
+    .gauge-info { flex: 1; }
+    .gauge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .gauge-row:last-child { border-bottom: none; }
+    .gauge-key { color: var(--text-muted); }
+    .gauge-val { color: var(--text-primary); font-weight: 500; }
+
+    /* ═══════════════════════════════════════════
+       SAMPLE TEMPLATES
+    ════════════════════════════════════════════ */
+    .templates {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      animation: fadeUp 0.7s 0.4s ease both;
+    }
+    .template-btn {
+      font-size: 11px;
+      padding: 6px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: var(--font-mono);
+    }
+    .template-btn:hover {
+      color: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+      background: rgba(0,229,255,0.05);
+    }
+
+    /* ═══════════════════════════════════════════
+       FOOTER
+    ════════════════════════════════════════════ */
+    footer {
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-dim);
+      animation: fadeUp 0.7s 0.5s ease both;
+    }
+    footer a {
+      color: var(--accent-cyan);
+      text-decoration: none;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+    footer a:hover { opacity: 1; }
+
+    /* ═══════════════════════════════════════════
+       KEYFRAMES
+    ════════════════════════════════════════════ */
+    @keyframes fadeDown { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:none; } }
+    @keyframes fadeUp   { from { opacity:0; transform:translateY(16px);  } to { opacity:1; transform:none; } }
+    @keyframes slideIn  { from { opacity:0; transform:translateX(-8px);  } to { opacity:1; transform:none; } }
+    @keyframes spin     { to { transform: rotate(360deg); } }
+    @keyframes pulse    { 0%,100%{ opacity:1; transform:scale(1); } 50%{ opacity:0.5; transform:scale(0.85); } }
+    @keyframes blink    { 0%,100%{ opacity:1; } 50%{ opacity:0.4; } }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ══ HEADER ══ -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <div>
+        <div class="logo-text">Algo<span>Sense</span> AI</div>
+        <div class="logo-sub">Algorithm Analyzer &amp; Bug Fixer</div>
+      </div>
+    </div>
+    <div class="header-badge">
+      <div class="pulse"></div>
+      AI Engine Active
+    </div>
+  </header>
+
+  <!-- ══ TEMPLATE SHORTCUTS ══ -->
+  <div class="templates">
+    <span style="font-size:11px;color:var(--text-dim);align-self:center;margin-right:4px;">Try sample:</span>
+    <button class="template-btn" onclick="loadTemplate('bubble')">Bubble Sort (buggy)</button>
+    <button class="template-btn" onclick="loadTemplate('binary')">Binary Search (off-by-one)</button>
+    <button class="template-btn" onclick="loadTemplate('fib')">Fibonacci (infinite loop)</button>
+    <button class="template-btn" onclick="loadTemplate('factorial')">Factorial (edge case)</button>
+    <button class="template-btn" onclick="loadTemplate('linkedlist')">Linked List (null deref)</button>
+  </div>
+
+  <!-- ══ MAIN GRID ══ -->
+  <div class="main-grid">
+
+    <!-- INPUT PANEL -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot dot-cyan"></div>
+        <span class="panel-title">Code Input</span>
+        <span class="panel-tag">editable</span>
+      </div>
+      <div class="editor-area">
+        <div class="line-numbers" id="lineNums"></div>
+        <textarea id="codeInput"
+          placeholder="// Paste your algorithm here...&#10;// The AI engine will analyze for:&#10;//  • Logic bugs &amp; runtime errors&#10;//  • Off-by-one errors&#10;//  • Infinite loops &amp; null dereferences&#10;//  • Memory &amp; complexity issues&#10;//  • Style &amp; best practices"
+          spellcheck="false"
+          oninput="updateLineNums()"
+        ></textarea>
+      </div>
+      <div class="controls">
+        <select class="lang-select" id="langSelect">
+          <option value="javascript">JavaScript</option>
+          <option value="python">Python</option>
+          <option value="java">Java</option>
+          <option value="cpp">C++</option>
+          <option value="go">Go</option>
+        </select>
+        <button class="btn btn-primary" id="analyzeBtn" onclick="analyze()">
+          ⚡ Analyze &amp; Fix
+        </button>
+        <button class="btn btn-ghost" onclick="clearAll()">✕ Clear</button>
+      </div>
+    </div>
+
+    <!-- COMPLEXITY PANEL -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot dot-amber"></div>
+        <span class="panel-title">Complexity &amp; Quality Score</span>
+        <span class="panel-tag">live</span>
+      </div>
+      <div class="gauge-wrap" id="gaugeArea">
+        <div class="placeholder-msg" style="flex-direction:column;align-items:center;gap:8px;width:100%;color:var(--text-dim);font-size:11px;">
+          <div style="font-size:28px;opacity:.3">📊</div>
+          <div style="letter-spacing:1px">Run analysis to see metrics</div>
+        </div>
+      </div>
+      <div class="metrics-bar" id="metricsBar" style="display:none;">
+        <div class="metric-cell">
+          <div class="metric-value val-cyan" id="metBugs">0</div>
+          <div class="metric-label">Bugs Found</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-value val-amber" id="metWarns">0</div>
+          <div class="metric-label">Warnings</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-value val-green" id="metOpts">0</div>
+          <div class="metric-label">Optimizations</div>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-value val-cyan" id="metLines">0</div>
+          <div class="metric-label">Lines</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ISSUES PANEL -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot dot-red"></div>
+        <span class="panel-title">Issues Detected</span>
+        <span class="panel-tag" id="issueCount">—</span>
+      </div>
+      <div class="loader" id="loader1">
+        <div class="loader-ring"></div>
+        <div class="loader-text">SCANNING CODE...</div>
+      </div>
+      <div class="result-area" id="issueList">
+        <div class="placeholder-msg">
+          <div class="placeholder-icon">🔍</div>
+          <div class="placeholder-text">Awaiting analysis</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FIXED CODE PANEL -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot dot-green"></div>
+        <span class="panel-title">Fixed &amp; Optimized Code</span>
+        <span class="panel-tag" id="fixStatus">—</span>
+      </div>
+      <div class="loader" id="loader2">
+        <div class="loader-ring"></div>
+        <div class="loader-text">GENERATING FIX...</div>
+      </div>
+      <div class="code-output" id="fixedCode">
+        <div class="placeholder-msg">
+          <div class="placeholder-icon">🛠️</div>
+          <div class="placeholder-text">Fixed code will appear here</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end .main-grid -->
+
+  <!-- ══ FOOTER ══ -->
+  <footer>
+    <div>AlgoSense AI — Algorithm Analyzer &amp; Bug Fixer</div>
+    <div>
+      Built with ❤️ — 
+      <a href="#" onclick="return false">GitHub</a> · 
+      <a href="#" onclick="return false">Docs</a>
+    </div>
+  </footer>
+
+</div><!-- end .app -->
+
+<script>
+/* ═════════════════════════════════════════════════
+   ALGOSENSE AI — Core Engine
+   A rule-based AI that detects algorithm bugs
+   and generates fixed, optimized code.
+═════════════════════════════════════════════════ */
+
+/* ─── SAMPLE TEMPLATES ─── */
+const TEMPLATES = {
+  bubble: `// Bubble Sort — contains 2 bugs
+function bubbleSort(arr) {
+  let n = arr.length;
+  for (let i = 0; i < n; i++) {       // Bug: should be n-1
+    for (let j = 0; j < n; j++) {     // Bug: should be n-i-1
+      if (arr[j] > arr[j + 1]) {
+        let temp = arr[j];
+        arr[j] = arr[j + 1];
+        arr[j + 1] = temp;
+      }
+    }
+  }
+  return arr;
+}`,
+
+  binary: `// Binary Search — off-by-one error
+function binarySearch(arr, target) {
+  let left = 0;
+  let right = arr.length;   // Bug: should be arr.length - 1
+  
+  while (left < right) {    // Bug: should be left <= right
+    let mid = Math.floor((left + right) / 2);
+    if (arr[mid] === target) return mid;
+    else if (arr[mid] < target) left = mid;  // Bug: mid + 1
+    else right = mid;                         // Bug: mid - 1
+  }
+  return -1;
+}`,
+
+  fib: `// Fibonacci — infinite loop risk
+function fibonacci(n) {
+  if (n == 0) return 0;   // Bug: missing n<0 guard
+  if (n == 1) return 1;
+  let a = 0, b = 1;
+  while (n > 0) {         // Bug: never decrements n → infinite loop
+    let c = a + b;
+    a = b;
+    b = c;
+  }
+  return b;
+}`,
+
+  factorial: `// Factorial — missing edge case + type issue
+function factorial(n) {
+  // Bug: no guard for negative numbers
+  // Bug: no guard for non-integer input
+  if (n === 0) return 1;
+  return n * factorial(n - 1);
+  // Bug: stack overflow for large n (no tail call)
+}
+
+console.log(factorial(-1));   // Bug: infinite recursion`,
+
+  linkedlist: `// Linked List — null pointer dereference
+class Node {
+  constructor(val) { this.val = val; this.next = null; }
+}
+
+function reverseList(head) {
+  let prev = null;
+  let curr = head;
+  while (curr !== null) {
+    let next = curr.next;
+    curr.next = prev;
+    prev = curr;
+    curr = next;
+  }
+  return prev;
+}
+
+// Bug: calling without null check
+function printList(head) {
+  while (head !== null) {
+    console.log(head.val);
+    head = head.next;   // Bug: no null guard before .next
+  }
+}
+
+// Bug: no null check before calling
+let result = reverseList(null);
+console.log(result.val);    // TypeError: Cannot read property 'val' of null`
+};
+
+/* ─── ISSUE RULES ENGINE ─── */
+const RULES = [
+  // ── BUG RULES ──
+  {
+    type: 'bug', id: 'R001',
+    label: 'Off-by-One in Loop Bounds',
+    detect: (c) => /for\s*\(.*;\s*\w+\s*<\s*(\w+)\.length\s*;/.test(c) &&
+                   /arr\[\w+\s*\+\s*1\]/.test(c),
+    desc: 'Loop iterates to arr.length but accesses index+1, causing an out-of-bounds error on last iteration.',
+    fix: (c) => c.replace(
+      /(<\s*)(n\b)(\s*[;)])/g,
+      (m, lt, v, end) => `${lt}${v} - 1${end}`
+    ),
+    line: (c) => findLine(c, /for.*<\s*n[^-]/)
+  },
+  {
+    type: 'bug', id: 'R002',
+    label: 'Inner Loop Misses Optimized Bound',
+    detect: (c) => /bubbleSort|bubble_sort/.test(c) &&
+                   /for.*j\s*<\s*n\b/.test(c),
+    desc: 'Inner Bubble Sort loop should run to n-i-1. Without this, the algorithm is O(n³) and overwrites sorted elements.',
+    fix: (c) => c.replace(/(<\s*)(n\b)(\s*\)[\s\S]*?for.*j)/, '$1$2 - 1$3'),
+    line: (c) => findLine(c, /for.*j.*<\s*n/)
+  },
+  {
+    type: 'bug', id: 'R003',
+    label: 'Binary Search: Wrong Right Boundary',
+    detect: (c) => /binarySearch|binary_search/.test(c) &&
+                   /right\s*=\s*\w+\.length[^-\s]/.test(c),
+    desc: 'right = arr.length should be arr.length - 1. Accessing arr[arr.length] is undefined.',
+    fix: (c) => c.replace(/(right\s*=\s*\w+\.length)([^\s-])/g, '$1 - 1$2'),
+    line: (c) => findLine(c, /right\s*=\s*\w+\.length/)
+  },
+  {
+    type: 'bug', id: 'R004',
+    label: 'Binary Search: Infinite Loop Risk',
+    detect: (c) => /binarySearch|binary_search/.test(c) &&
+                   /left\s*=\s*mid\b/.test(c),
+    desc: 'Setting left = mid (not mid+1) can cause infinite loop when left and right differ by 1.',
+    fix: (c) => c.replace(/left\s*=\s*mid\b/g, 'left = mid + 1')
+                  .replace(/right\s*=\s*mid\b/g, 'right = mid - 1'),
+    line: (c) => findLine(c, /left\s*=\s*mid[^+]/)
+  },
+  {
+    type: 'bug', id: 'R005',
+    label: 'Missing Negative Input Guard',
+    detect: (c) => /factorial|fibonacci/.test(c) &&
+                   !/n\s*<\s*0/.test(c),
+    desc: 'No guard for negative inputs causes infinite recursion or incorrect results. Always validate n >= 0.',
+    fix: (c) => c.replace(
+      /(function\s+\w+\s*\(\s*n\s*\)\s*\{)/,
+      '$1\n  if (typeof n !== \'number\' || n < 0 || !Number.isInteger(n))\n    throw new RangeError("Input must be a non-negative integer");'
+    ),
+    line: () => 1
+  },
+  {
+    type: 'bug', id: 'R006',
+    label: 'Null Pointer Dereference',
+    detect: (c) => /\.val\b|\.next\b/.test(c) &&
+                   !/if\s*\(\s*\w+\s*[!=]=\s*null/.test(c),
+    desc: 'Accessing .val or .next without a null check will throw TypeError when the node is null.',
+    fix: (c) => c.replace(
+      /(return\s+\w+\.val)/g,
+      'return head ? head.val : null'
+    ),
+    line: (c) => findLine(c, /\w+\.val/)
+  },
+  {
+    type: 'bug', id: 'R007',
+    label: 'Infinite Loop — Counter Never Decremented',
+    detect: (c) => /while\s*\(\s*n\s*>\s*0\s*\)/.test(c) &&
+                   !/n\s*[-=]/.test(c.replace(/\/\/.*/g,'')),
+    desc: 'Loop condition depends on n but n is never decremented inside the loop → infinite loop.',
+    fix: (c) => c.replace(/(a\s*=\s*b;\s*\n\s*b\s*=\s*c;)/, '$1\n    n--;'),
+    line: (c) => findLine(c, /while.*n\s*>\s*0/)
+  },
+
+  // ── WARNING RULES ──
+  {
+    type: 'warn', id: 'W001',
+    label: 'Loose Equality (==) Instead of ===',
+    detect: (c) => /[^=!]==[^=]/.test(c),
+    desc: 'Using == performs type coercion (e.g., 0 == false is true). Prefer === for strict equality.',
+    fix: (c) => c.replace(/([^=!])==([^=])/g, '$1===$2'),
+    line: (c) => findLine(c, /[^=!]==[^=]/)
+  },
+  {
+    type: 'warn', id: 'W002',
+    label: 'Missing Return Type / JSDoc',
+    detect: (c) => /function\s+\w+/.test(c) && !/\/\*\*/.test(c),
+    desc: 'Functions lack JSDoc documentation. Add @param and @returns annotations for maintainability.',
+    fix: null,
+    line: (c) => findLine(c, /function\s+\w+/)
+  },
+  {
+    type: 'warn', id: 'W003',
+    label: 'var Usage (Use let / const)',
+    detect: (c) => /\bvar\b/.test(c),
+    desc: 'var has function scope and hoisting issues. Use const for constants and let for variables.',
+    fix: (c) => c.replace(/\bvar\b/g, 'let'),
+    line: (c) => findLine(c, /\bvar\b/)
+  },
+  {
+    type: 'warn', id: 'W004',
+    label: 'console.log Left in Production Code',
+    detect: (c) => /console\.log/.test(c),
+    desc: 'console.log statements should be removed or replaced with a proper logging library before production.',
+    fix: null,
+    line: (c) => findLine(c, /console\.log/)
+  },
+
+  // ── OPTIMIZATION RULES ──
+  {
+    type: 'opt', id: 'O001',
+    label: 'Consider Memoization for Recursion',
+    detect: (c) => /function\s+\w+\s*\(\s*n/.test(c) &&
+                   /return.*\w+\s*\(n\s*-\s*1\)/.test(c) &&
+                   !/memo|cache|Map/.test(c),
+    desc: 'Recursive function without memoization has exponential time complexity. Use a cache to reduce to O(n).',
+    fix: null,
+    line: (c) => findLine(c, /return.*\w+\s*\(n\s*-\s*1\)/)
+  },
+  {
+    type: 'opt', id: 'O002',
+    label: 'Early Termination Flag Missing',
+    detect: (c) => /bubbleSort|bubble_sort/.test(c) &&
+                   !/swapped|swapped\s*=/.test(c),
+    desc: 'Bubble Sort can exit early if no swaps occur in a pass. Add a swapped flag to improve best-case to O(n).',
+    fix: null,
+    line: (c) => findLine(c, /for.*i.*<.*n/)
+  },
+  {
+    type: 'opt', id: 'O003',
+    label: 'Prefer const for Immutable Values',
+    detect: (c) => /let\s+\w+\s*=\s*\w+\.length\b/.test(c),
+    desc: 'Values that do not change after assignment should use const to communicate immutability.',
+    fix: (c) => c.replace(/let\s+(n\s*=\s*\w+\.length)/g, 'const $1'),
+    line: (c) => findLine(c, /let.*\.length/)
+  },
+
+  // ── INFO RULES ──
+  {
+    type: 'info', id: 'I001',
+    label: 'Time Complexity Identified',
+    detect: (c) => /for.*for/.test(c.replace(/\/\/.*/g,'')),
+    desc: 'Nested loops detected → O(n²) time complexity. Consider if a more efficient algorithm (e.g., merge sort O(n log n)) is appropriate.',
+    fix: null,
+    line: () => null
+  },
+  {
+    type: 'info', id: 'I002',
+    label: 'In-Place Mutation Detected',
+    detect: (c) => /arr\[\w+\]\s*=/.test(c),
+    desc: 'This function mutates the input array in-place. Document this side-effect or create and return a copy.',
+    fix: null,
+    line: () => null
+  }
+];
+
+/* ─── HELPER: find line number ─── */
+function findLine(code, regex) {
+  const lines = code.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    if (regex.test(lines[i])) return i + 1;
+  }
+  return null;
+}
+
+/* ─── LINE NUMBERS ─── */
+function updateLineNums() {
+  const ta   = document.getElementById('codeInput');
+  const nums = document.getElementById('lineNums');
+  const count = ta.value.split('\n').length;
+  nums.innerHTML = Array.from({length: count}, (_, i) =>
+    `<div class="line-num">${i + 1}</div>`
+  ).join('');
+}
+
+/* ─── LOAD TEMPLATE ─── */
+function loadTemplate(key) {
+  const ta = document.getElementById('codeInput');
+  ta.value = TEMPLATES[key];
+  updateLineNums();
+}
+
+/* ─── CLEAR ─── */
+function clearAll() {
+  document.getElementById('codeInput').value = '';
+  updateLineNums();
+  document.getElementById('issueList').innerHTML =
+    `<div class="placeholder-msg"><div class="placeholder-icon">🔍</div><div class="placeholder-text">Awaiting analysis</div></div>`;
+  document.getElementById('fixedCode').innerHTML =
+    `<div class="placeholder-msg"><div class="placeholder-icon">🛠️</div><div class="placeholder-text">Fixed code will appear here</div></div>`;
+  document.getElementById('issueCount').textContent = '—';
+  document.getElementById('fixStatus').textContent = '—';
+  document.getElementById('metricsBar').style.display = 'none';
+  document.getElementById('gaugeArea').innerHTML = `
+    <div class="placeholder-msg" style="flex-direction:column;align-items:center;gap:8px;width:100%;color:var(--text-dim);font-size:11px;">
+      <div style="font-size:28px;opacity:.3">📊</div>
+      <div style="letter-spacing:1px">Run analysis to see metrics</div>
+    </div>`;
+}
+
+/* ─── SYNTAX HIGHLIGHT (lightweight) ─── */
+function highlight(code) {
+  const esc = code
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  return esc
+    .replace(/(\/\/[^\n]*)/g, '<span class="cmt">$1</span>')
+    .replace(/\b(function|return|if|else|while|for|let|const|var|class|new|throw|typeof|null|undefined|true|false|import|export|default|in|of)\b/g, '<span class="kw">$1</span>')
+    .replace(/\b([A-Z][a-zA-Z]+)\b/g, '<span class="fn">$1</span>')
+    .replace(/("[^"]*"|'[^']*'|`[^`]*`)/g, '<span class="str">$1</span>')
+    .replace(/\b(\d+)\b/g, '<span class="num">$1</span>')
+    .replace(/([+\-*/%=<>!&|]{1,3})/g, '<span class="op">$1</span>');
+}
+
+/* ─── APPLY ALL FIXES ─── */
+function applyFixes(code, issues) {
+  let fixed = code;
+  for (const issue of issues) {
+    const rule = RULES.find(r => r.id === issue.id);
+    if (rule && rule.fix) {
+      try { fixed = rule.fix(fixed); } catch(e) { /* skip */ }
+    }
+  }
+  return fixed;
+}
+
+/* ─── QUALITY SCORE ─── */
+function calcScore(issues) {
+  let score = 100;
+  for (const i of issues) {
+    if (i.type === 'bug')  score -= 18;
+    if (i.type === 'warn') score -= 7;
+    if (i.type === 'opt')  score -= 4;
+  }
+  return Math.max(0, score);
+}
+
+/* ─── GAUGE RENDER ─── */
+function renderGauge(score, complexity, space, lang, lines) {
+  const r = 36;
+  const circ = 2 * Math.PI * r;
+  const offset = circ - (score / 100) * circ;
+  const color = score >= 75
+    ? 'var(--accent-green)'
+    : score >= 45
+    ? 'var(--accent-amber)'
+    : 'var(--accent-red)';
+
+  document.getElementById('gaugeArea').innerHTML = `
+    <div class="gauge-ring">
+      <svg viewBox="0 0 90 90">
+        <circle class="gauge-track" cx="45" cy="45" r="${r}"/>
+        <circle class="gauge-fill" cx="45" cy="45" r="${r}"
+          stroke="${color}"
+          stroke-dasharray="${circ}"
+          stroke-dashoffset="${offset}"/>
+      </svg>
+      <div class="gauge-label">
+        <span class="gauge-score" style="color:${color}">${score}</span>
+        <span class="gauge-sub">SCORE</span>
+      </div>
+    </div>
+    <div class="gauge-info">
+      <div class="gauge-row">
+        <span class="gauge-key">Time Complexity</span>
+        <span class="gauge-val" style="color:var(--accent-amber)">${complexity}</span>
+      </div>
+      <div class="gauge-row">
+        <span class="gauge-key">Space Complexity</span>
+        <span class="gauge-val" style="color:var(--accent-cyan)">${space}</span>
+      </div>
+      <div class="gauge-row">
+        <span class="gauge-key">Language</span>
+        <span class="gauge-val">${lang}</span>
+      </div>
+      <div class="gauge-row">
+        <span class="gauge-key">Lines of Code</span>
+        <span class="gauge-val">${lines}</span>
+      </div>
+    </div>`;
+}
+
+/* ─── DETECT COMPLEXITY ─── */
+function detectComplexity(code) {
+  const stripped = code.replace(/\/\/.*/g,'');
+  const nested = (stripped.match(/for\s*\(/g) || []).length;
+  const recursive = /return\s+\w+\s*\(n\s*-\s*1\)/.test(code);
+  const logFactor = /Math\.floor|\/\s*2/.test(code);
+
+  if (nested >= 2) return { t: 'O(n²)', s: 'O(1)' };
+  if (recursive && !logFactor) return { t: 'O(2ⁿ)', s: 'O(n)' };
+  if (recursive && logFactor)  return { t: 'O(n log n)', s: 'O(n)' };
+  if (logFactor)               return { t: 'O(log n)', s: 'O(1)' };
+  if (nested === 1)            return { t: 'O(n)', s: 'O(1)' };
+  return { t: 'O(1)', s: 'O(1)' };
+}
+
+/* ─── MAIN ANALYZE FUNCTION ─── */
+async function analyze() {
+  const code = document.getElementById('codeInput').value.trim();
+  if (!code) return;
+
+  const btn  = document.getElementById('analyzeBtn');
+  const lang = document.getElementById('langSelect').value;
+
+  btn.disabled = true;
+  document.getElementById('loader1').classList.add('active');
+  document.getElementById('loader2').classList.add('active');
+  document.getElementById('issueList').innerHTML = '';
+  document.getElementById('fixedCode').innerHTML = '';
+
+  // Simulate async AI processing delay
+  await delay(600);
+
+  // ── DETECT ISSUES ──
+  const found = RULES.filter(r => {
+    try { return r.detect(code); } catch(e) { return false; }
+  });
+
+  // ── STOP LOADERS ──
+  document.getElementById('loader1').classList.remove('active');
+  document.getElementById('loader2').classList.remove('active');
+
+  // ── RENDER ISSUES ──
+  const bugs  = found.filter(r => r.type === 'bug').length;
+  const warns = found.filter(r => r.type === 'warn').length;
+  const opts  = found.filter(r => r.type === 'opt').length;
+  const lines = code.split('\n').length;
+
+  document.getElementById('issueCount').textContent = `${found.length} found`;
+
+  if (found.length === 0) {
+    document.getElementById('issueList').innerHTML = `
+      <div class="placeholder-msg" style="gap:8px">
+        <div style="font-size:28px">✅</div>
+        <div style="font-size:12px;color:var(--accent-green);letter-spacing:1px">No issues found — Code looks clean!</div>
+      </div>`;
+  } else {
+    const issueHTML = found.map((r, i) => {
+      const lineNum = r.line ? r.line(code) : null;
+      return `
+        <div class="issue-item issue-${r.type}" style="animation-delay:${i * 0.07}s">
+          <div class="issue-badge badge-${r.type}">${r.id}</div>
+          <div class="issue-content">
+            <div class="issue-title">${r.label}</div>
+            <div class="issue-desc">${r.desc}</div>
+            ${lineNum ? `<div class="issue-line">↳ Line ${lineNum}</div>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+    document.getElementById('issueList').innerHTML = issueHTML;
+  }
+
+  // ── APPLY FIXES & RENDER ──
+  const fixable = found.filter(r => r.fix);
+  const fixed   = applyFixes(code, found);
+
+  document.getElementById('fixStatus').textContent =
+    `${fixable.length} auto-fixed`;
+
+  const copyBtn = `<button class="btn btn-ghost copy-btn" onclick="copyFixed()">⎘ Copy</button>`;
+  document.getElementById('fixedCode').innerHTML =
+    copyBtn + `<pre>${highlight(fixed)}</pre>`;
+
+  // ── METRICS BAR ──
+  document.getElementById('metBugs').textContent  = bugs;
+  document.getElementById('metWarns').textContent = warns;
+  document.getElementById('metOpts').textContent  = opts;
+  document.getElementById('metLines').textContent = lines;
+  document.getElementById('metricsBar').style.display = 'grid';
+
+  // ── GAUGE ──
+  const score = calcScore(found);
+  const { t, s } = detectComplexity(code);
+  renderGauge(score, t, s, lang.charAt(0).toUpperCase() + lang.slice(1), lines);
+
+  btn.disabled = false;
+}
+
+/* ─── COPY FIXED CODE ─── */
+function copyFixed() {
+  const text = document.querySelector('#fixedCode pre')?.textContent || '';
+  navigator.clipboard.writeText(text).catch(() => {});
+}
+
+/* ─── UTILS ─── */
+const delay = ms => new Promise(r => setTimeout(r, ms));
+
+/* ─── INIT ─── */
+updateLineNums();
+
+// Auto-load a demo on first visit
+document.getElementById('codeInput').value = TEMPLATES.bubble;
+updateLineNums();
+</script>
+</body>
+</html>
